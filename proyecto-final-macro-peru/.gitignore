@@ -1,0 +1,24 @@
+# Entornos virtuales y caché de Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Variables de entorno y credenciales (NUNCA subir)
+.env
+*.pem
+*.key
+
+# Almacenamiento local de Spark y Delta Lake
+spark-warehouse/
+metastore_db/
+derby.log
+lago_local/
+.java/
+
+# Artefactos de IDE y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

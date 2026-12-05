@@ -1,0 +1,21 @@
+[project]
+name = "macro-peru-lakehouse"
+version = "0.1.0"
+description = "Pipeline Medallion en Databricks y PySpark para indicadores macroeconómicos y commodities del Perú (BCRP + Banco Mundial)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pyspark==4.0.1",
+    "delta-spark==4.0.0",
+    "requests>=2.32.3",
+    "urllib3>=2.2.3",
+    "python-dotenv>=1.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.4",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

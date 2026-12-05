@@ -1,0 +1,155 @@
+{
+  "bcrp": {
+    "base_url": "https://estadisticas.bcrp.gob.pe/estadisticas/series/api",
+    "series": [
+      {
+        "serie_id": "PD04637PD",
+        "nombre": "Tipo de Cambio Interbancario - Compra",
+        "categoria": "Tipo de Cambio",
+        "frecuencia": "D",
+        "unidad": "S/ por US$",
+        "min_valid": 1.5,
+        "max_valid": 10.0
+      },
+      {
+        "serie_id": "PD04638PD",
+        "nombre": "Tipo de Cambio Interbancario - Venta",
+        "categoria": "Tipo de Cambio",
+        "frecuencia": "D",
+        "unidad": "S/ por US$",
+        "min_valid": 1.5,
+        "max_valid": 10.0
+      },
+      {
+        "serie_id": "PD04701XD",
+        "nombre": "Cotización Internacional del Cobre (LME)",
+        "categoria": "Commodities Mineros",
+        "frecuencia": "D",
+        "unidad": "cUS$ / libra",
+        "min_valid": 50.0,
+        "max_valid": 1500.0
+      },
+      {
+        "serie_id": "PD04704XD",
+        "nombre": "Cotización Internacional del Oro (London)",
+        "categoria": "Commodities Mineros",
+        "frecuencia": "D",
+        "unidad": "US$ / oz troy",
+        "min_valid": 500.0,
+        "max_valid": 10000.0
+      },
+      {
+        "serie_id": "PD04702XD",
+        "nombre": "Cotización Internacional de la Plata",
+        "categoria": "Commodities Mineros",
+        "frecuencia": "D",
+        "unidad": "US$ / oz troy",
+        "min_valid": 5.0,
+        "max_valid": 300.0
+      },
+      {
+        "serie_id": "PD04703XD",
+        "nombre": "Cotización Internacional del Zinc (LME)",
+        "categoria": "Commodities Mineros",
+        "frecuencia": "D",
+        "unidad": "cUS$ / libra",
+        "min_valid": 20.0,
+        "max_valid": 600.0
+      },
+      {
+        "serie_id": "PD04692MD",
+        "nombre": "Petróleo Crudo WTI",
+        "categoria": "Energía",
+        "frecuencia": "D",
+        "unidad": "US$ / barril",
+        "min_valid": 1.0,
+        "max_valid": 300.0
+      },
+      {
+        "serie_id": "PN01273PM",
+        "nombre": "Índice de Precios al Consumidor (IPC Lima - Var. % Mensual)",
+        "categoria": "Inflación y Política Monetaria",
+        "frecuencia": "M",
+        "unidad": "Var. % mensual",
+        "min_valid": -5.0,
+        "max_valid": 15.0
+      },
+          {
+        "serie_id": "PD04722MM",
+        "nombre": "Tasa de Referencia de Política Monetaria BCRP",
+        "categoria": "Inflación y Política Monetaria",
+        "frecuencia": "M",
+        "unidad": "% anual",
+        "min_valid": 0.0,
+        "max_valid": 25.0
+      }
+    ]
+  },
+  "worldbank": {
+    "base_url": "https://api.worldbank.org/v2",
+    "start_year": 2015,
+    "end_year": 2025,
+    "countries": [
+      {
+        "pais_id": "PER",
+        "nombre_pais": "Perú",
+        "region": "América del Sur",
+        "perfil_exportador": "Minero-Polimetálico (Cobre, Oro, Zinc)"
+      },
+      {
+        "pais_id": "CHL",
+        "nombre_pais": "Chile",
+        "region": "América del Sur",
+        "perfil_exportador": "Minero (Cobre, Litio)"
+      },
+      {
+        "pais_id": "COL",
+        "nombre_pais": "Colombia",
+        "region": "América del Sur",
+        "perfil_exportador": "Energético-Minero (Petróleo, Carbón, Oro)"
+      },
+      {
+        "pais_id": "MEX",
+        "nombre_pais": "México",
+        "region": "América del Norte / LATAM",
+        "perfil_exportador": "Manufacturero y Minero (Plata, Cobre)"
+      },
+      {
+        "pais_id": "BRA",
+        "nombre_pais": "Brasil",
+        "region": "América del Sur",
+        "perfil_exportador": "Agro-Minero e Industrial (Hierro, Soja, Petróleo)"
+      }
+    ],
+    "indicators": [
+      {
+        "indicator_id": "NY.GDP.MKTP.KD.ZG",
+        "nombre": "Crecimiento del PBI real (% anual)",
+        "unidad": "% anual",
+        "min_valid": -30.0,
+        "max_valid": 30.0
+      },
+      {
+        "indicator_id": "FP.CPI.TOTL.ZG",
+        "nombre": "Inflación al consumidor (% anual)",
+        "unidad": "% anual",
+        "min_valid": -10.0,
+        "max_valid": 100.0
+      },
+      {
+        "indicator_id": "NE.EXP.GNFS.ZS",
+        "nombre": "Exportaciones de bienes y servicios (% del PBI)",
+        "unidad": "% del PBI",
+        "min_valid": 0.0,
+        "max_valid": 150.0
+      },
+      {
+        "indicator_id": "NY.GDP.PCAP.CD",
+        "nombre": "PBI per cápita (US$ corrientes)",
+        "unidad": "US$ corrientes",
+        "min_valid": 500.0,
+        "max_valid": 100000.0
+      }
+    ]
+  }
+}
