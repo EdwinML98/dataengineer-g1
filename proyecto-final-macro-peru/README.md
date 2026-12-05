@@ -58,18 +58,18 @@ Todas las respuestas se consultan directamente sobre las vistas semánticas de l
 
 ### 3. ¿Cómo evolucionan la inflación a 12 meses y la tasa de referencia del BCRP?
 
-(La inflación acumulada a 12 meses se calcula geométricamente mediante ventanas de 12 meses sobre la variación mensual del IPC Lima `PN01273PM`, cruzada con la tasa de referencia `PD04722MM`.)
+(Cruce mensual de la variación del IPC Lima `PN01273PM`, la tasa de política monetaria `PD04722MM`, el precio promedio del cobre y el tipo de cambio promedio en los últimos 6 meses disponibles.)
 
-+--------+---------------------+-----------------+-------------------+---------+--------------+-----------------+
-|ano_mes|inflacion_mensual_pct|inflacion_12m_pct|tasa_referencia_pct|tasa_real|cobre_prom_mes|tc_venta_prom_mes|
-+--------+---------------------+-----------------+-------------------+---------+--------------+-----------------+
-| 2026-11|     6.27143253602757|            56.49|               NULL|     NULL|        597.19|           3.4417|
-| 2026-10|     5.25100548299322|            49.27|               4.25|   -45.02|        659.18|           3.4428|
-| 2026-09|     4.54865469481509|            43.74|               4.25|   -39.49|        656.96|           3.3797|
-| 2026-08|     4.43780929778608|            39.35|               4.25|    -35.1|        651.45|           3.3637|
-| 2026-07|     4.06515256208199|            34.91|               4.25|   -30.66|        613.49|           3.4012|
-| 2026-06|     4.00890965651766|            31.83|               4.25|   -27.58|        615.72|           3.4057|
-+--------+---------------------+-----------------+-------------------+---------+--------------+-----------------+
+| Periodo (`anio_mes`) | Variación IPC (%) | Inflación 12M (%) | Tasa Referencia (%) | Tasa Real Ex-Post (%) | Cobre Prom. (cUS$/lb) | TC Venta Prom. (S/) |
+| -------------------- | ----------------: | ----------------: | ------------------: | --------------------: | --------------------: | ------------------: |
+| 2026-11              |              6.27 |             56.49 |                NULL |                  NULL |                597.19 |              3.4417 |
+| 2026-10              |              5.25 |             49.27 |                4.25 |                -45.02 |                659.18 |              3.4428 |
+| 2026-09              |              4.55 |             43.74 |                4.25 |                -39.49 |                656.96 |              3.3797 |
+| 2026-08              |              4.44 |             39.35 |                4.25 |                -35.10 |                651.45 |              3.3637 |
+| 2026-07              |              4.07 |             34.91 |                4.25 |                -30.66 |                613.49 |              3.4012 |
+| 2026-06              |              4.01 |             31.83 |                4.25 |                -27.58 |                615.72 |              3.4057 |
+
+**Conclusión:** Entre junio y noviembre de 2026, la tasa de referencia del BCRP se mantuvo estable en **4.25%** (con el dato de cierre de noviembre pendiente de publicación en fuente, reflejado como `NULL` sin romper el pipeline), mientras el tipo de cambio promedio se sostuvo estable alrededor de **S/ 3.36 – S/ 3.44** acompañado de cotizaciones altas del cobre superiores a los **597 cUS$/lb**.
 
 ### 4. ¿Cómo se compara el desempeño macroeconómico del Perú frente a la región?
 
