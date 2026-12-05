@@ -12,8 +12,12 @@ from pyspark.sql import SparkSession
 
 
 def is_databricks() -> bool:
-    """Detecta si el código se está ejecutando dentro de un cluster/serverless de Databricks."""
-    return "DATABRICKS_RUNTIME_VERSION" in os.environ
+    """Detecta si el código se ejecuta en Databricks (Classic o Serverless)."""
+    return bool(
+        os.getenv("DATABRICKS_RUNTIME_VERSION")
+        or os.getenv("SPARK_CONNECT_MODE_ENABLED")
+        or Path.cwd().as_posix().startswith("/Workspace")
+    )
 
 
 def get_project_root() -> Path:
