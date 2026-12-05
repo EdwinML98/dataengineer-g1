@@ -40,8 +40,9 @@ WB_BRONZE_SCHEMA = StructType(
 
 def initialize_lakehouse_schemas(spark: SparkSession, cfg: PipelineConfig) -> None:
     """Crea el catálogo (en Databricks) y los esquemas bronze, silver, gold y bi."""
-    if is_databricks() and cfg.catalog != "spark_catalog":
+    if is_databricks() and cfg.catalog not in ("spark_catalog", "workspace"):
         spark.sql(f"CREATE CATALOG IF NOT EXISTS {cfg.catalog}")
+    if is_databricks():
         spark.sql(f"USE CATALOG {cfg.catalog}")
 
     for schema_name in ("bronze", "silver", "gold", "bi"):
@@ -64,26 +65,6 @@ def _ensure_append_only_table(
     )
 
 
-def _records_to_df_via_jsonl(
-    spark: SparkSession, records: list[dict[str, str]], schema: StructType
-):
-    """Convierte registros Python a DataFrame Spark vía JSONL para evitar workers Python en Windows."""
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".jsonl", encoding="utf-8", delete=False
-    ) as tmp:
-        tmp_path = Path(tmp.name)
-        for row in records:
-            tmp.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-    try:
-        df = spark.read.schema(schema).json(tmp_path.as_posix())
-        # Materializamos en memoria local de JVM antes de borrar el temporal
-        rows = df.collect()
-        return spark.createDataFrame(rows, schema=schema) if False else df
-    finally:
-        pass
-
-
 def run_bronze_ingestion(spark: SparkSession, cfg: PipelineConfig) -> dict[str, int]:
     """Ejecuta la extracción desde APIs/respaldo y escribe en las tablas Bronze."""
     initialize_lakehouse_schemas(spark, cfg)
@@ -96,24 +77,32 @@ def run_bronze_ingestion(spark: SparkSession, cfg: PipelineConfig) -> dict[str, 
 
     extracted = extract_all_sources(cfg)
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        tmp_root = Path(tmp_dir)
-        bcrp_jsonl = tmp_root / "bcrp_batch.jsonl"
-        wb_jsonl = tmp_root / "wb_batch.jsonl"
-
-        with open(bcrp_jsonl, "w", encoding="utf-8") as f:
-            for row in extracted["bcrp"]:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-        with open(wb_jsonl, "w", encoding="utf-8") as f:
-            for row in extracted["worldbank"]:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-        df_bcrp = spark.read.schema(BCRP_BRONZE_SCHEMA).json(bcrp_jsonl.as_posix())
-        df_wb = spark.read.schema(WB_BRONZE_SCHEMA).json(wb_jsonl.as_posix())
-
+    if is_databricks():
+        # En Databricks Serverless creamos los DataFrames en memoria (sin tocar DBFS)
+        df_bcrp = spark.createDataFrame(extracted["bcrp"], schema=BCRP_BRONZE_SCHEMA)
+        df_wb = spark.createDataFrame(extracted["worldbank"], schema=WB_BRONZE_SCHEMA)
         df_bcrp.write.format("delta").mode("append").saveAsTable(bcrp_table)
         df_wb.write.format("delta").mode("append").saveAsTable(wb_table)
+    else:
+        # En local (Windows) escribimos vía JSONL temporal para evitar workers Python
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_root = Path(tmp_dir)
+            bcrp_jsonl = tmp_root / "bcrp_batch.jsonl"
+            wb_jsonl = tmp_root / "wb_batch.jsonl"
+
+            with open(bcrp_jsonl, "w", encoding="utf-8") as f:
+                for row in extracted["bcrp"]:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+            with open(wb_jsonl, "w", encoding="utf-8") as f:
+                for row in extracted["worldbank"]:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+            df_bcrp = spark.read.schema(BCRP_BRONZE_SCHEMA).json(bcrp_jsonl.as_posix())
+            df_wb = spark.read.schema(WB_BRONZE_SCHEMA).json(wb_jsonl.as_posix())
+
+            df_bcrp.write.format("delta").mode("append").saveAsTable(bcrp_table)
+            df_wb.write.format("delta").mode("append").saveAsTable(wb_table)
 
     return {
         "bcrp_payloads_inserted": len(extracted["bcrp"]),
