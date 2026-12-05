@@ -1,0 +1,14 @@
+﻿serie_id,nombre_serie,categoria,frecuencia,unidad,fuente
+PD04637PD,Tipo de Cambio Interbancario - Compra,Tipo de Cambio,D,S/ por US$,BCRP
+PD04638PD,Tipo de Cambio Interbancario - Venta,Tipo de Cambio,D,S/ por US$,BCRP
+PD04701XD,Cotización Internacional del Cobre (LME),Commodities Mineros,D,cUS$ / libra,BCRP
+PD04704XD,Cotización Internacional del Oro (London),Commodities Mineros,D,US$ / oz troy,BCRP
+PD04702XD,Cotización Internacional de la Plata,Commodities Mineros,D,US$ / oz troy,BCRP
+PD04703XD,Cotización Internacional del Zinc (LME),Commodities Mineros,D,cUS$ / libra,BCRP
+PD04692MD,Petróleo Crudo WTI,Energía,D,US$ / barril,BCRP
+PN01273PM,Índice de Precios al Consumidor (IPC Lima - Var. % Mensual),Inflación y Política Monetaria,M,Var. % mensual,BCRP
+PD04722MM,Tasa de Referencia de Política Monetaria BCRP,Inflación y Política Monetaria,M,% anual,BCRP
+NY.GDP.MKTP.KD.ZG,Crecimiento del PBI real (% anual),Benchmark Regional,A,% anual,Banco Mundial
+FP.CPI.TOTL.ZG,Inflación al consumidor (% anual),Benchmark Regional,A,% anual,Banco Mundial
+NE.EXP.GNFS.ZS,Exportaciones de bienes y servicios (% del PBI),Benchmark Regional,A,% del PBI,Banco Mundial
+NY.GDP.PCAP.CD,PBI per cápita (US$ corrientes),Benchmark Regional,A,US$ corrientes,Banco Mundial
