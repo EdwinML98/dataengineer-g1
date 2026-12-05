@@ -98,3 +98,124 @@ flowchart LR
     silver -.->|"Filas inválidas / n.d."| q[("Quarantine<br/>+ Quality Gate 5%")]
     silver -->|"Modelado Estrella"| gold[("Capa Gold<br/>Dimensiones & Hechos")]
     gold -->|"Vistas desacopladas"| bi["Capa BI (bi.*)<br/>Databricks SQL / Power BI"]
+```
+
+---
+
+## Capas y modelo de datos
+
+Todas las tablas y vistas se encuentran exportadas en formato CSV navegable dentro de [`data/tablas_github/`](data/tablas_github/).
+
+| Capa   | Tabla / Vista                   | Formato / Estrategia     | Grano (¿Qué representa una fila?)                         |
+| ------ | ------------------------------- | ------------------------ | --------------------------------------------------------- |
+| Bronze | `bronze.bcrp_series_raw`        | Delta (`appendOnly=true`)| Una respuesta JSON cruda de una serie BCRP por lote       |
+| Bronze | `bronze.worldbank_series_raw`   | Delta (`appendOnly=true`)| Una respuesta JSON cruda de un indicador del Banco Mundial|
+| Silver | `silver.market_daily_clean`     | Delta (`MERGE` SHA-256)  | Una cotización diaria limpia (`fecha` × `serie_id`)       |
+| Silver | `silver.macro_monthly_clean`    | Delta (`MERGE` SHA-256)  | Un indicador mensual limpio (`periodo_fecha` × `serie_id`)|
+| Silver | `silver.regional_annual_clean`  | Delta (`MERGE` SHA-256)  | Un indicador anual por país (`pais_id` × `anio` × `ind`)  |
+| Silver | `silver.data_quality_quarantine`| Delta (`OVERWRITE`)      | Registro rechazado con motivo y `batch_id`                |
+| Gold   | `gold.dim_fecha`                | Delta (`OVERWRITE`)      | Un día calendario continuo entre 2022 y 2026 (1,796 filas)|
+| Gold   | `gold.dim_serie` / `dim_pais`   | Delta (`OVERWRITE`)      | Catálogo maestro de 13 series y 5 países                  |
+| Gold   | `gold.fact_mercado_diario`      | Delta (`OVERWRITE`)      | **Un día hábil** con metales, TC, *ffill* y volatilidad 7d|
+| Gold   | `gold.fact_macro_mensual`       | Delta (`OVERWRITE`)      | **Un mes** con inflación 12M, tasa ref. y promedio cobre  |
+| Gold   | `gold.fact_regional_anual`      | Delta (`OVERWRITE`)      | **Un país en un año** con PBI, inflación y exportaciones  |
+| BI     | `bi.vw_*` (3 vistas en español) | Vistas SQL               | Contrato desacoplado sin columnas de auditoría técnica    |
+
+---
+
+## Calidad de datos y problemas encontrados
+
+### Reglas automáticas y Quality Gate
+1. **Validación de contrato API al aterrizar:** Verifica estructura JSON y presencia de datos antes de escribir en Bronze.
+2. **Cuarentena en Silver:** Evalúa nulidad de claves, formato de fecha, valores `"n.d."`, casteo numérico seguro y rangos físicos definidos en `config/series_catalog.json`.
+3. **Quality Gate (umbral 5%):** Si los errores graves superan el 5% del lote, el pipeline lanza `RuntimeError` y bloquea la actualización de Gold.
+4. **7 tests automáticos sobre Gold (`src/bi.py`):** Valida unicidad de claves primarias (`unique`), no nulidad (`not_null`), integridad referencial (`relationships` contra `dim_fecha` y `dim_pais`) y positividad del tipo de cambio.
+
+### Problemas reales encontrados en las fuentes y cómo se resolvieron
+
+| Anomalía encontrada en la fuente                                     | Solución implementada en el pipeline                                                        |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Serie `PN01288PM` devolvió HTTP 200 con `"periods": []` vacío        | Bloqueada por el validador de contrato; la inflación 12M se calcula geométricamente en Gold |
+| Meses abreviados en español (`"03.Ene.22"`, `"15.Set.24"` con `"Set"`) | Normalización explícita de meses en español a número (`01..12`) y validación regex previa   |
+| Feriados sin cotización marcados como string `"n.d."`                | Separados en `data_quality_quarantine` (191 filas) sin disparar falsos positivos en el Gate |
+| Desfase de calendarios (1,283 días en metales vs. 1,224 días en TC)  | Cálculo de columnas `*_ffill` con `last(..., ignorenulls=True)` en Gold para cruces diarios |
+
+---
+
+## Pruebas realizadas
+
+- **Pruebas unitarias sin red (`uv run pytest`):** 4/4 pruebas aprobadas (validación de catálogo y contratos API).
+- **Idempotencia en Silver:** Segunda ejecución consecutiva sobre el mismo lote devuelve `{'inserted': 0, 'updated': 0}` en todas las tablas mediante `MERGE` por `row_hash` SHA-256.
+- **Prueba de dato saboteado (`uv run python scripts/demo_dato_saboteado.py`):** Inyección controlada de 8 registros con `TC = -99.9 S/`; el *Quality Gate* detecta 100% de invalidez (>5%) y detiene el pipeline.
+- **Ejecución completa de punta a punta (`run_local.py` y Databricks Job):** Bronze → Silver → Gold → BI completado en ~157 s en local y **2m 05s** en Databricks Serverless con 7/7 tests de integridad en verde.
+
+---
+
+## Orquestación en Databricks Workflows
+
+El pipeline se orquesta mediante el Job **`macro_peru_medallion_pipeline`** en Databricks Free Edition con 2 reintentos automáticos por tarea y parámetros configurables para *backfill* o modo sin red:
+
+`00_setup_catalog` → `01_bronze_ingestion` → `02_silver_transform_quality` → `03_gold_star_schema` → `04_bi_views_and_checks`
+
+Parámetros del Job: `catalog` (`workspace`), `start_date` (`2022-01-01`), `end_date` (`2026-12-04`), `source_mode` (`auto | api | backup`), `max_reject_pct` (`5.0`).
+
+---
+
+## Cómo levantarlo en local y Databricks
+
+> Para ver el instructivo detallado paso a paso con capturas y parámetros, revisar **[`GUIA_DESPLIEGUE.md`](GUIA_DESPLIEGUE.md)**.
+
+### Ejecución en Local (Windows / Linux / Mac)
+
+```powershell
+# 1. Instalar dependencias fijadas con uv
+uv sync
+
+# 2. (Solo Windows) Descargar OpenJDK 21 y winutils.exe aislados en .java/
+uv run python tools/setup_java.py
+
+# 3. Ejecutar pipeline completo (o usar MACRO_SOURCE_MODE="backup" para correr sin internet)
+uv run python run_local.py
+
+# 4. Ejecutar pruebas unitarias y prueba de Quality Gate
+uv run pytest
+uv run python scripts/demo_dato_saboteado.py
+```
+
+### Ejecución en Databricks Free Edition
+1. En **Workspace → Create → Git folder**, clonar este repositorio de GitHub (`[https://github.com/EdwinML98/dataengineer-g1](https://github.com/EdwinML98/dataengineer-g1)`).
+2. En **Jobs & Pipelines → Create job**, encadenar los 5 notebooks de `notebooks_databricks/` (`00` al `04`) usando cómputo **Serverless** y definir los parámetros del Job (`catalog = workspace`, `source_mode = auto`).
+3. Ejecutar **Run now** (si la red saliente está restringida, `source_mode = auto` o `backup` leerá automáticamente desde `data/backup/`).
+
+---
+
+## Estructura del repositorio
+
+```text
+proyecto-final-macro-peru/
+├── config/series_catalog.json       # Catálogo de series BCRP/BM y rangos físicos válidos
+├── data/
+│   ├── backup/                      # 13 payloads JSON reales para ejecución offline (Plan B)
+│   └── tablas_github/               # Tablas Bronze, Silver, Gold y BI exportadas en CSV
+├── docs/evidencias/                 # Capturas del Job en Databricks, SQL, gráficos y tests
+├── notebooks_databricks/            # 5 notebooks Databricks (00_setup a 04_bi_views)
+├── scripts/
+│   ├── demo_dato_saboteado.py       # Prueba de bloqueo ante datos corruptos
+│   └── exportar_tablas_github.py    # Exportador de tablas Delta a CSV para GitHub
+├── sql/04_analytical_queries.sql    # Consultas SQL de respuesta a las 4 preguntas
+├── src/                             # Código fuente modular (config, api_client, bronze, silver, gold, bi)
+├── tests/test_pipeline.py           # Pruebas unitarias con pytest
+├── tools/setup_java.py              # Instalador portátil de JDK 21 + winutils para Windows
+├── GUIA_DESPLIEGUE.md               # Tutorial paso a paso para el evaluador
+├── run_local.py                     # Orquestador local de punta a punta
+├── pyproject.toml                   # Dependencias fijadas (PySpark 4.0.1, Delta 4.0.0)
+└── README.md
+```
+
+---
+
+## Qué salió mal y qué aprendimos
+
+- **Serie `PN01288PM` vacía en la API del BCRP:** Al ejecutar la ingesta inicial, el BCRP devolvió HTTP 200 con `periods: []` para esa serie. Aprendimos que un código HTTP 200 no garantiza datos válidos; validar el contrato antes de escribir en Bronze evitó guardar payloads vacíos.
+- **Compatibilidad entre Databricks Serverless y Spark local:** En Databricks Serverless el sistema de archivos público DBFS (`/tmp/...`) está deshabilitado y `SPARK_CONNECT_MODE_ENABLED` reemplaza la detección clásica; adaptamos `src/config.py` y `src/bronze.py` para crear los DataFrames en memoria en la nube y vía archivos temporales en Windows.
+- **Persistencia de catálogo entre procesos locales:** Sin metastore configurado, Spark olvidaba las tablas Delta entre scripts separados; habilitar `metastore_db` local replicó el comportamiento persistente de Unity Catalog.
